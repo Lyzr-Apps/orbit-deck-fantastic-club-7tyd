@@ -19,6 +19,8 @@ import {
   HiDocumentDuplicate,
   HiPresentationChartBar,
   HiBars3,
+  HiLink,
+  HiCommandLine,
 } from 'react-icons/hi2'
 
 // ── Agent IDs ──
@@ -504,6 +506,9 @@ function RightPanel({
   )
 }
 
+// ── Input Mode Type ──
+type InputMode = 'prompt' | 'url'
+
 // ── Prompt Screen ──
 function PromptScreen({
   prompt,
@@ -520,6 +525,10 @@ function PromptScreen({
   setSelectedSlideIndex,
   setView,
   sampleMode,
+  inputMode,
+  setInputMode,
+  deckUrl,
+  setDeckUrl,
 }: {
   prompt: string
   setPrompt: (v: string) => void
@@ -535,6 +544,10 @@ function PromptScreen({
   setSelectedSlideIndex: (i: number) => void
   setView: (v: ViewType) => void
   sampleMode: boolean
+  inputMode: InputMode
+  setInputMode: (v: InputMode) => void
+  deckUrl: string
+  setDeckUrl: (v: string) => void
 }) {
   const recentDecks = decks.slice(0, 6)
 
@@ -547,21 +560,60 @@ function PromptScreen({
             Create a presentation
           </h1>
           <p className="text-muted-foreground text-base leading-relaxed">
-            Describe your topic and let AI generate a complete slide deck for you.
+            Describe your topic or paste a slide deck URL to extract and recreate it.
           </p>
         </div>
 
         {/* Prompt Card */}
         <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-xl p-6 shadow-md mb-8">
-          {/* Textarea */}
-          <textarea
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Describe your presentation... e.g. A quarterly business review covering revenue, growth metrics, and next quarter plans"
-            rows={4}
-            disabled={generating}
-            className="w-full bg-[hsl(var(--input))] border border-[hsl(var(--border))] rounded-xl p-4 text-sm text-foreground placeholder:text-muted-foreground resize-none outline-none focus:border-[hsl(var(--accent))] transition-colors leading-relaxed mb-5"
-          />
+          {/* Input Mode Toggle */}
+          <div className="flex items-center gap-2 mb-5">
+            <button
+              onClick={() => setInputMode('prompt')}
+              disabled={generating}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-all duration-200 ${inputMode === 'prompt' ? 'bg-[hsl(var(--accent))] text-[hsl(var(--accent-foreground))] shadow-sm' : 'bg-[hsl(var(--secondary))] text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--muted))]'}`}
+            >
+              <HiCommandLine className="w-3.5 h-3.5" />
+              <span>Describe Topic</span>
+            </button>
+            <button
+              onClick={() => setInputMode('url')}
+              disabled={generating}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-all duration-200 ${inputMode === 'url' ? 'bg-[hsl(var(--accent))] text-[hsl(var(--accent-foreground))] shadow-sm' : 'bg-[hsl(var(--secondary))] text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--muted))]'}`}
+            >
+              <HiLink className="w-3.5 h-3.5" />
+              <span>Import from URL</span>
+            </button>
+          </div>
+
+          {/* Prompt or URL Input */}
+          {inputMode === 'prompt' ? (
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Describe your presentation... e.g. A quarterly business review covering revenue, growth metrics, and next quarter plans"
+              rows={4}
+              disabled={generating}
+              className="w-full bg-[hsl(var(--input))] border border-[hsl(var(--border))] rounded-xl p-4 text-sm text-foreground placeholder:text-muted-foreground resize-none outline-none focus:border-[hsl(var(--accent))] transition-colors leading-relaxed mb-5"
+            />
+          ) : (
+            <div className="mb-5">
+              <div className="relative">
+                <HiLink className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="url"
+                  value={deckUrl}
+                  onChange={(e) => setDeckUrl(e.target.value)}
+                  placeholder="Paste a slide deck URL... e.g. https://docs.google.com/presentation/d/..."
+                  disabled={generating}
+                  className="w-full bg-[hsl(var(--input))] border border-[hsl(var(--border))] rounded-xl pl-11 pr-4 py-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-[hsl(var(--accent))] transition-colors leading-relaxed"
+                />
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">
+                Supports Google Slides, SlideShare, and other public presentation URLs. The AI will extract all content, structure, colors, and layout from the deck.
+              </p>
+            </div>
+          )}
 
           {/* Theme Selector */}
           <div className="mb-5">
@@ -631,13 +683,18 @@ function PromptScreen({
           {/* Generate Button */}
           <button
             onClick={onGenerate}
-            disabled={generating || !prompt.trim()}
+            disabled={generating || (inputMode === 'prompt' ? !prompt.trim() : !deckUrl.trim())}
             className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[hsl(var(--accent))] text-[hsl(var(--accent-foreground))] text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[hsl(var(--accent))]/20"
           >
             {generating ? (
               <>
                 <HiArrowPath className="w-5 h-5 animate-spin" />
                 <span>{genStatus || 'Generating...'}</span>
+              </>
+            ) : inputMode === 'url' ? (
+              <>
+                <HiLink className="w-5 h-5" />
+                <span>Import & Generate Deck</span>
               </>
             ) : (
               <>
@@ -889,6 +946,8 @@ export default function Page() {
   const [rewriteFeedback, setRewriteFeedback] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [sampleMode, setSampleMode] = useState(false)
+  const [inputMode, setInputMode] = useState<InputMode>('prompt')
+  const [deckUrl, setDeckUrl] = useState('')
   const [editingDeckTitle, setEditingDeckTitle] = useState(false)
   const [tempDeckTitle, setTempDeckTitle] = useState('')
   const [rewriteStatus, setRewriteStatus] = useState('')
@@ -944,27 +1003,59 @@ export default function Page() {
 
   // ── Generate Deck ──
   const handleGenerate = useCallback(async () => {
-    if (!prompt.trim() || generating) return
+    // Validate based on input mode
+    if (inputMode === 'prompt' && !prompt.trim()) return
+    if (inputMode === 'url' && !deckUrl.trim()) return
+    if (generating) return
 
     setGenerating(true)
     setErrorMsg('')
-    setGenStatus('Structuring outline...')
+    setView('editor')
 
-    const slideCountText = slideCount === null
-      ? 'Auto - determine the best count'
-      : `${slideCount}`
+    let message: string
 
-    const message = `Generate a presentation deck about: ${prompt.trim()}\nStyle/Theme: ${selectedTheme}\nNumber of slides: ${slideCountText}`
+    if (inputMode === 'url') {
+      // URL-based extraction mode
+      setGenStatus('Extracting deck content from URL...')
+      const slideCountText = slideCount === null
+        ? 'Auto - preserve original slide count'
+        : `${slideCount}`
+
+      message = `Extract and recreate the presentation deck from this URL: ${deckUrl.trim()}
+
+Please analyze the URL and extract all content including slide titles, bullet points, speaker notes, layout types, color theme, and design style. Recreate the entire deck faithfully.
+
+Style/Theme to apply: ${selectedTheme}
+Number of slides: ${slideCountText}
+
+Important: Preserve the original content, structure, and flow as closely as possible while enhancing it. Identify the color scheme and layout used in the original deck.`
+    } else {
+      // Standard prompt-based generation
+      setGenStatus('Structuring outline...')
+      const slideCountText = slideCount === null
+        ? 'Auto - determine the best count'
+        : `${slideCount}`
+
+      message = `Generate a presentation deck about: ${prompt.trim()}\nStyle/Theme: ${selectedTheme}\nNumber of slides: ${slideCountText}`
+    }
 
     try {
       // Simulate status progression
-      const statusTimer1 = setTimeout(() => setGenStatus('Writing content...'), 8000)
-      const statusTimer2 = setTimeout(() => setGenStatus('Finalizing deck...'), 18000)
+      const statusTimer1 = setTimeout(() => {
+        setGenStatus(inputMode === 'url' ? 'Analyzing slide structure...' : 'Writing content...')
+      }, 8000)
+      const statusTimer2 = setTimeout(() => {
+        setGenStatus(inputMode === 'url' ? 'Recreating slides...' : 'Finalizing deck...')
+      }, 18000)
+      const statusTimer3 = setTimeout(() => {
+        setGenStatus('Finalizing deck...')
+      }, 28000)
 
       const result: AIAgentResponse = await callAIAgent(message, DECK_MANAGER_ID)
 
       clearTimeout(statusTimer1)
       clearTimeout(statusTimer2)
+      clearTimeout(statusTimer3)
 
       if (result.success) {
         let parsed = result?.response?.result
@@ -1005,18 +1096,21 @@ export default function Page() {
         setSelectedSlideIndex(0)
         setView('editor')
         setPrompt('')
+        setDeckUrl('')
         setGenStatus('')
       } else {
         setErrorMsg(result?.error ?? 'Failed to generate deck. Please try again.')
         setGenStatus('')
+        setView('prompt')
       }
     } catch (err) {
       setErrorMsg('An unexpected error occurred. Please try again.')
       setGenStatus('')
+      setView('prompt')
     } finally {
       setGenerating(false)
     }
-  }, [prompt, selectedTheme, slideCount, generating])
+  }, [prompt, deckUrl, inputMode, selectedTheme, slideCount, generating])
 
   // ── Rewrite Slide ──
   const handleRewrite = useCallback(async () => {
@@ -1259,6 +1353,10 @@ My feedback: ${rewriteFeedback.trim()}`
               setSelectedSlideIndex={setSelectedSlideIndex}
               setView={setView}
               sampleMode={sampleMode}
+              inputMode={inputMode}
+              setInputMode={setInputMode}
+              deckUrl={deckUrl}
+              setDeckUrl={setDeckUrl}
             />
           )}
 
