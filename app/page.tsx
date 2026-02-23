@@ -1058,16 +1058,66 @@ Important: Preserve the original content, structure, and flow as closely as poss
       clearTimeout(statusTimer3)
 
       if (result.success) {
-        let parsed = result?.response?.result
-        if (typeof parsed === 'string') {
-          try { parsed = JSON.parse(parsed) } catch { /* already parsed */ }
+        // Robust response extraction — handles multiple nesting levels
+        let parsed: any = null
+
+        // Try all known paths where deck data might live
+        const tryExtract = (obj: any): any => {
+          if (!obj || typeof obj !== 'object') return null
+          // Direct deck shape: has slides array
+          if (Array.isArray(obj.slides)) return obj
+          // Nested in result
+          if (obj.result && typeof obj.result === 'object') {
+            if (Array.isArray(obj.result.slides)) return obj.result
+            // Double-nested result.result
+            if (obj.result.result && typeof obj.result.result === 'object' && Array.isArray(obj.result.result.slides)) return obj.result.result
+          }
+          // Nested in response
+          if (obj.response && typeof obj.response === 'object') {
+            if (Array.isArray(obj.response.slides)) return obj.response
+            if (obj.response.result && typeof obj.response.result === 'object' && Array.isArray(obj.response.result.slides)) return obj.response.result
+          }
+          // Nested in data
+          if (obj.data && typeof obj.data === 'object' && Array.isArray(obj.data.slides)) return obj.data
+          return null
         }
 
-        const deckTitle = parsed?.deck_title || 'Untitled Deck'
+        // First try the response object
+        parsed = tryExtract(result.response)
+
+        // Then try the raw result itself
+        if (!parsed) parsed = tryExtract(result)
+
+        // If still a string somewhere, try parsing it
+        if (!parsed) {
+          const rawStr = result?.raw_response || result?.response?.result?.text || result?.response?.message
+          if (typeof rawStr === 'string') {
+            try {
+              const fromStr = JSON.parse(rawStr)
+              parsed = tryExtract(fromStr) || fromStr
+            } catch {
+              // Try to find JSON in the string
+              const jsonMatch = rawStr.match(/\{[\s\S]*"slides"\s*:\s*\[[\s\S]*\][\s\S]*\}/)
+              if (jsonMatch) {
+                try { parsed = JSON.parse(jsonMatch[0]) } catch {}
+              }
+            }
+          }
+        }
+
+        // Fallback: direct access
+        if (!parsed) {
+          parsed = result?.response?.result
+          if (typeof parsed === 'string') {
+            try { parsed = JSON.parse(parsed) } catch {}
+          }
+        }
+
+        const deckTitle = parsed?.deck_title || parsed?.title || 'Untitled Deck'
         const slides: Slide[] = Array.isArray(parsed?.slides) ? parsed.slides.map((s: any, i: number) => ({
           slide_number: s?.slide_number ?? i + 1,
           title: s?.title ?? `Slide ${i + 1}`,
-          content: Array.isArray(s?.content) ? s.content : [],
+          content: Array.isArray(s?.content) ? s.content : (typeof s?.content === 'string' ? [s.content] : []),
           speaker_notes: s?.speaker_notes ?? '',
           layout: s?.layout ?? 'content',
         })) : []
@@ -1079,6 +1129,15 @@ Important: Preserve the original content, structure, and flow as closely as poss
         const artifactFiles = result?.module_outputs?.artifact_files
         if (Array.isArray(artifactFiles) && artifactFiles.length > 0) {
           pdfUrl = artifactFiles[0]?.file_url
+        }
+
+        // If no slides parsed, show helpful error
+        if (slides.length === 0) {
+          console.error('Deck generation: No slides found in response', JSON.stringify(result).substring(0, 500))
+          setErrorMsg('The AI generated a response but no slides could be extracted. Please try again with a different prompt.')
+          setGenStatus('')
+          setView('prompt')
+          return
         }
 
         const newDeck: Deck = {
@@ -1099,11 +1158,13 @@ Important: Preserve the original content, structure, and flow as closely as poss
         setDeckUrl('')
         setGenStatus('')
       } else {
-        setErrorMsg(result?.error ?? 'Failed to generate deck. Please try again.')
+        console.error('Deck generation failed:', result?.error, result?.response?.message)
+        setErrorMsg(result?.error || result?.response?.message || 'Failed to generate deck. Please try again.')
         setGenStatus('')
         setView('prompt')
       }
     } catch (err) {
+      console.error('Deck generation error:', err)
       setErrorMsg('An unexpected error occurred. Please try again.')
       setGenStatus('')
       setView('prompt')
@@ -1142,9 +1203,32 @@ My feedback: ${rewriteFeedback.trim()}`
       const editResult: AIAgentResponse = await callAIAgent(editPrompt, SLIDE_EDITOR_ID)
 
       if (editResult.success) {
-        let editParsed = editResult?.response?.result
-        if (typeof editParsed === 'string') {
-          try { editParsed = JSON.parse(editParsed) } catch { /* already parsed */ }
+        // Robust extraction for slide editor response
+        let editParsed: any = null
+
+        const tryExtractSlide = (obj: any): any => {
+          if (!obj || typeof obj !== 'object') return null
+          // Direct slide shape: has title and (content array or slide_number)
+          if (obj.title && (Array.isArray(obj.content) || obj.slide_number !== undefined)) return obj
+          if (obj.result && typeof obj.result === 'object') {
+            if (obj.result.title && (Array.isArray(obj.result.content) || obj.result.slide_number !== undefined)) return obj.result
+            if (obj.result.result && typeof obj.result.result === 'object') return obj.result.result
+          }
+          if (obj.response && typeof obj.response === 'object') {
+            if (obj.response.title) return obj.response
+            if (obj.response.result) return obj.response.result
+          }
+          return null
+        }
+
+        editParsed = tryExtractSlide(editResult.response)
+        if (!editParsed) editParsed = tryExtractSlide(editResult)
+
+        if (!editParsed) {
+          editParsed = editResult?.response?.result
+          if (typeof editParsed === 'string') {
+            try { editParsed = JSON.parse(editParsed) } catch {}
+          }
         }
 
         const updatedSlide: Slide = {

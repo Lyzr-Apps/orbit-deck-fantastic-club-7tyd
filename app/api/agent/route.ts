@@ -281,11 +281,23 @@ async function pollTask(task_id: string) {
   let moduleOutputs: ModuleOutputs | undefined
   let agentResponseRaw: any = rawText
 
+  // Check for module_outputs at task level first (manager agents with file_output)
+  if (task.module_outputs) {
+    moduleOutputs = task.module_outputs
+  }
+
   try {
-    const envelope = JSON.parse(rawText)
+    const envelope = typeof task.response === 'object' && task.response !== null
+      ? task.response
+      : JSON.parse(rawText)
+
     if (envelope && typeof envelope === 'object' && 'response' in envelope) {
-      moduleOutputs = envelope.module_outputs
-      agentResponseRaw = envelope.response
+      if (!moduleOutputs && envelope.module_outputs) {
+        moduleOutputs = envelope.module_outputs
+      }
+      agentResponseRaw = typeof envelope.response === 'string'
+        ? envelope.response
+        : JSON.stringify(envelope.response)
     }
   } catch {
     // Not standard JSON envelope — parseLLMJson will handle it
