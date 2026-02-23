@@ -1,0 +1,48 @@
+{
+  "agent_name": "Deck Generation Manager",
+  "agent_id": "699c17c4ac9e6df688570de0",
+  "description": "Coordinates outline creation and content writing sub-agents, aggregates results into a complete slide deck with structured content and speaker notes",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "deck_title": "string",
+    "theme": "string",
+    "total_slides": "number",
+    "slides": [
+      {
+        "slide_number": "number",
+        "title": "string",
+        "content": [
+          "string"
+        ],
+        "speaker_notes": "string",
+        "layout": "string"
+      }
+    ]
+  },
+  "example_response": {
+    "deck_title": "sample string",
+    "theme": "sample string",
+    "total_slides": 0,
+    "slides": [
+      {
+        "slide_number": 0,
+        "title": "sample string",
+        "content": [
+          "sample string"
+        ],
+        "speaker_notes": "sample string",
+        "layout": "sample string"
+      }
+    ]
+  },
+  "has_module_outputs": true,
+  "module_outputs_example": {
+    "artifact_files": [
+      {
+        "file_url": "https://example.com/file.pdf"
+      }
+    ]
+  }
+}

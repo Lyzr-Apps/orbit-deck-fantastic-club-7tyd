@@ -1,0 +1,35 @@
+{
+  "agents": {
+    "Deck Generation Manager": {
+      "agent_id": "699c17c4ac9e6df688570de0",
+      "type": "manager",
+      "model": "gpt-4o",
+      "file_output": true,
+      "managed_agents": [
+        "699c17aa59f31c464256c9d8",
+        "699c17ab59c267c7988826ac"
+      ]
+    },
+    "Outline Architect Agent": {
+      "agent_id": "699c17aa59f31c464256c9d8",
+      "type": "sub-agent",
+      "model": "gpt-4o-mini"
+    },
+    "Content Writer Agent": {
+      "agent_id": "699c17ab59c267c7988826ac",
+      "type": "sub-agent",
+      "model": "gpt-4o-mini"
+    },
+    "Slide Editor Agent": {
+      "agent_id": "699c17c58ca8878c8320d542",
+      "type": "independent",
+      "model": "gpt-4o-mini"
+    }
+  },
+  "agent_ids": [
+    "699c17c4ac9e6df688570de0",
+    "699c17aa59f31c464256c9d8",
+    "699c17ab59c267c7988826ac",
+    "699c17c58ca8878c8320d542"
+  ]
+}

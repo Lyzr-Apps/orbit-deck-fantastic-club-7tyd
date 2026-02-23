@@ -1,0 +1,26 @@
+{
+  "agent_name": "Slide Editor Agent",
+  "agent_id": "699c17c58ca8878c8320d542",
+  "description": "Rewrites, enhances, or modifies a single slide's content based on user feedback or instructions, preserving deck context",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "slide_number": "number",
+    "title": "string",
+    "content": [
+      "string"
+    ],
+    "speaker_notes": "string",
+    "layout": "string"
+  },
+  "example_response": {
+    "slide_number": 0,
+    "title": "sample string",
+    "content": [
+      "sample string"
+    ],
+    "speaker_notes": "sample string",
+    "layout": "sample string"
+  }
+}

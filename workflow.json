@@ -1,0 +1,131 @@
+{
+  "workflow": {
+    "nodes": [
+      {
+        "id": "input_node",
+        "type": "Input",
+        "label": "User Prompt",
+        "nodeCategory": "input"
+      },
+      {
+        "id": "manager_agent",
+        "type": "Agent",
+        "label": "Deck Generation Manager",
+        "nodeCategory": "agent",
+        "agent_id": "699c17c4ac9e6df688570de0",
+        "agent_name": "Deck Generation Manager",
+        "agent_type": "manager",
+        "model": "gpt-4o",
+        "provider": "openai",
+        "temperature": 0.4,
+        "top_p": 1,
+        "file_output": true,
+        "managed_agents": [
+          "699c17aa59f31c464256c9d8",
+          "699c17ab59c267c7988826ac"
+        ]
+      },
+      {
+        "id": "outline_agent",
+        "type": "Agent",
+        "label": "Outline Architect Agent",
+        "nodeCategory": "agent",
+        "agent_id": "699c17aa59f31c464256c9d8",
+        "agent_name": "Outline Architect Agent",
+        "agent_type": "sub-agent",
+        "model": "gpt-4o-mini",
+        "provider": "openai",
+        "temperature": 0.5,
+        "top_p": 0.95
+      },
+      {
+        "id": "content_writer_agent",
+        "type": "Agent",
+        "label": "Content Writer Agent",
+        "nodeCategory": "agent",
+        "agent_id": "699c17ab59c267c7988826ac",
+        "agent_name": "Content Writer Agent",
+        "agent_type": "sub-agent",
+        "model": "gpt-4o-mini",
+        "provider": "openai",
+        "temperature": 0.7,
+        "top_p": 0.95
+      },
+      {
+        "id": "slide_editor_agent",
+        "type": "Agent",
+        "label": "Slide Editor Agent",
+        "nodeCategory": "agent",
+        "agent_id": "699c17c58ca8878c8320d542",
+        "agent_name": "Slide Editor Agent",
+        "agent_type": "independent",
+        "model": "gpt-4o-mini",
+        "provider": "openai",
+        "temperature": 0.6,
+        "top_p": 0.95
+      },
+      {
+        "id": "output_node",
+        "type": "Output",
+        "label": "Generated Deck",
+        "nodeCategory": "end"
+      }
+    ],
+    "edges": [
+      { "source": "input_node", "target": "manager_agent" },
+      { "source": "manager_agent", "target": "outline_agent" },
+      { "source": "manager_agent", "target": "content_writer_agent" },
+      { "source": "manager_agent", "target": "output_node" },
+      { "source": "input_node", "target": "slide_editor_agent" },
+      { "source": "slide_editor_agent", "target": "output_node" }
+    ]
+  },
+  "agents": {
+    "deck_generation_manager": {
+      "agent_id": "699c17c4ac9e6df688570de0",
+      "name": "Deck Generation Manager",
+      "type": "manager",
+      "description": "Coordinates outline creation and content writing sub-agents, aggregates results into a complete slide deck with structured content and speaker notes",
+      "model": "gpt-4o",
+      "provider": "openai",
+      "temperature": 0.4,
+      "top_p": 1,
+      "file_output": true,
+      "managed_agents": ["699c17aa59f31c464256c9d8", "699c17ab59c267c7988826ac"],
+      "response_schema_file": "response_schemas/deck_generation_manager_response.json"
+    },
+    "outline_architect_agent": {
+      "agent_id": "699c17aa59f31c464256c9d8",
+      "name": "Outline Architect Agent",
+      "type": "sub-agent",
+      "description": "Creates the deck structure -- determines number of slides, titles, ordering, key points per slide, and logical flow based on the user's prompt and selected style",
+      "model": "gpt-4o-mini",
+      "provider": "openai",
+      "temperature": 0.5,
+      "top_p": 0.95,
+      "response_schema_file": "response_schemas/outline_architect_agent_response.json"
+    },
+    "content_writer_agent": {
+      "agent_id": "699c17ab59c267c7988826ac",
+      "name": "Content Writer Agent",
+      "type": "sub-agent",
+      "description": "Generates detailed slide content, bullet points, speaker notes, and layout suggestions for each slide based on the outline",
+      "model": "gpt-4o-mini",
+      "provider": "openai",
+      "temperature": 0.7,
+      "top_p": 0.95,
+      "response_schema_file": "response_schemas/content_writer_agent_response.json"
+    },
+    "slide_editor_agent": {
+      "agent_id": "699c17c58ca8878c8320d542",
+      "name": "Slide Editor Agent",
+      "type": "independent",
+      "description": "Rewrites, enhances, or modifies a single slide's content based on user feedback or instructions, preserving deck context",
+      "model": "gpt-4o-mini",
+      "provider": "openai",
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "response_schema_file": "response_schemas/slide_editor_agent_response.json"
+    }
+  }
+}
